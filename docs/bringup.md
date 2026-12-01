@@ -69,6 +69,15 @@ own render target, and read it back.
 Acceptance: the readback contains the captured triangle (or a known constant
 colour, depending on the chosen stream).
 
+**First attempt (2026-12-01):** replaying the captured FBO triangle on engine
+0 made the kernel oops in `vidsch_patch_exc`: the first patch (type `0x44`,
+the command-buffer address) dereferenced a NULL context at `ctx+0x20`.  The
+`zx_kthread` exited with IRQs disabled and the machine needs a reboot.  Engine
+0 is apparently not the 3D queue even though `CREATE_CONTEXT` accepts it; the
+vendor creates a context for every engine.  Before the next attempt, identify
+the 3D engine index (interpose the vendor's `zxCreateContext`/`zxRender` and
+compare the ids), and consider dropping the `0x44` patch.
+
 ### M2 — generate the stream ourselves
 
 Turn the register writes and packets learned in M1 into `src/cmd.c` helpers and

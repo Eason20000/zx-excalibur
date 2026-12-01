@@ -20,6 +20,7 @@
           installPhase = ''
             mkdir -p $out/bin
             cp tests/m0_probe $out/bin/zx6k-m0
+            cp tests/m1_replay $out/bin/zx6k-m1
           '';
         };
       });
