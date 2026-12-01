@@ -1,0 +1,7 @@
+*.o
+*.a
+/tests/m0_probe
+/result
+/result-*
+/captures/
+/vendor/

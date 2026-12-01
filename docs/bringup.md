@@ -1,0 +1,94 @@
+# Bring-up plan
+
+## 0. What already exists
+
+The 3D engine is driven through the vendor `zx` DRM kernel driver (GPL,
+out-of-tree).  Its UAPI is small: create a device and a context, allocate GEM
+objects, submit a command buffer plus a list of allocations and a list of
+24-byte patch records, then wait for idle or a fence.
+
+The userspace ABI mirrors the GPL headers:
+
+| ioctl | nr | size | structure |
+|---|---:|---:|---|
+| `CREATE_DEVICE` | 5 | 4 | `zx6k_create_device` |
+| `CREATE_CONTEXT` | 21 | 16 | `zx6k_create_context` |
+| `DESTROY_CONTEXT` | 22 | 8 | `zx6k_destroy_context` |
+| `GEM_CREATE_ALLOCATION` | 18 | 120 | `zx6k_alloc` |
+| `GEM_MAP_GTT` | 20 | 24 | `zx6k_gem_map` |
+| `RENDER` | 9 | 64 | `zx6k_render` |
+| `WAIT_CHIP_IDLE` | 2 | 0 | — |
+
+All are `_IOWR('s', nr, struct)` except `WAIT_CHIP_IDLE` (`_IO`).  The
+allocation ioctl returns both the GEM handle (`allocation`) used by the
+render allocation list and the GPU virtual address (`gpu_virt_addr`).
+
+The command stream itself is documented in the private analysis repository;
+this repository only carries the parts needed by the emitter.
+
+## 1. Milestones
+
+### M0 — kernel plumbing (current)
+
+Deliverable: `libzx6k` + `tests/m0_probe`.
+
+Steps:
+
+1. `open()` the DRM device and `CREATE_DEVICE`.
+2. Try engine indices 0..3 with `CREATE_CONTEXT`; keep the first that works.
+3. Allocate a 64x64 `B8G8R8A8` render target (`CPU_ALMOST`, not tiled) and
+   map it with `GEM_MAP_GTT` + `mmap`.
+4. Verify CPU write/readback of the mapping.
+5. Optionally submit a 16-byte header-only command buffer and `WAIT_CHIP_IDLE`.
+
+Acceptance: the probe prints a context, a mapped allocation with a sane
+`gpu_virt_addr`/`pitch`, readback returns the written pattern, and the empty
+submit returns without hanging.
+
+Open questions resolved here:
+
+- which engine index is the 3D queue;
+- whether `unpagable`/`lcs`/`tiled` combinations are required for a CPU-visible
+  render target;
+- whether an empty stream is accepted, or whether the first patch record
+  (command-buffer GPU address) is mandatory;
+- whether the render node works or the card node is required.
+
+### M1 — replay a captured clear
+
+Recreate the allocations of a locally captured clear stream, copy their
+contents, remap the patch records to the new handles, submit, wait, and read
+back the render target.
+
+Acceptance: the readback contains the captured clear colour.
+
+### M2 — generate the clear ourselves
+
+Turn the register writes and packets learned in M1 into `src/cmd.c` helpers and
+emit the same clear without any captured data.
+
+Acceptance: same readback as M1, then a different colour.
+
+### M3 — inline-shader triangle
+
+Use the inline shader block form, a small vertex buffer and the draw packet to
+render a triangle into an offscreen target.
+
+Acceptance: readback shows a triangle at the expected coordinates.
+
+### M4 — Mesa Gallium skeleton
+
+Add a winsys (`libdrm` + libzx6k) and a minimal Gallium driver, then grow a
+NIR→ISA backend.  This is the long pole; it starts only after M3.
+
+## 2. Safety
+
+A malformed command stream can hang the 3D engine.  The kernel driver has
+recovery options enabled by the vendor modprobe configuration, but a hard hang
+may still require a reboot.  Run the probe with a timeout, keep the render
+target offscreen, and do not bind it to a display during bring-up.
+
+## 3. Data policy
+
+Captured vendor command buffers and shader microcode are not committed here.
+They are development inputs only and live outside the repository.
