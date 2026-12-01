@@ -289,12 +289,14 @@ int main(int argc, char **argv)
     fprintf(stderr, "context: %s\n", strerror(-ret));
     return 1;
   }
-  ret = zx6k_add_hw_ctx_buf(&dev, ctx, 0);
-  if (ret < 0) {
-    fprintf(stderr, "add_hw_ctx_buf: %s\n", strerror(-ret));
-    return 1;
+  for (i = 1; i <= 4; i++) {
+    ret = zx6k_add_hw_ctx_buf(&dev, ctx, (uint32_t)i);
+    if (ret < 0) {
+      fprintf(stderr, "add_hw_ctx_buf %d: %s\n", i, strerror(-ret));
+      return 1;
+    }
   }
-  printf("context=%u hw_ctx=0\n", ctx);
+  printf("context=%u hw_ctx=1..4\n", ctx);
 
   for (i = 0; i < (int)cap.alloc_count; i++) {
     uint32_t handle;
@@ -461,6 +463,18 @@ int main(int argc, char **argv)
   }
   printf("idle\n");
 
+  printf("scan:\n");
+  for (i = 0; i < (int)cap.alloc_count; i++) {
+    size_t j, nz = 0;
+    const uint8_t *p = bos[i].map;
+    if (!p)
+      continue;
+    for (j = 0; j < bos[i].size; j++)
+      if (p[j])
+        nz++;
+    if (nz)
+      printf("  alloc %2d nonzero=%zu/%u\n", i, nz, bos[i].size);
+  }
   if (rt_index >= 0 && bos[rt_index].map) {
     uint32_t w = plans[rt_index].width;
     uint32_t h = plans[rt_index].height;
@@ -468,6 +482,10 @@ int main(int argc, char **argv)
     uint32_t center = px[(h / 2) * (bos[rt_index].pitch / 4) + w / 2];
     printf("rt %ux%u pitch=%u center=%#010x\n", w, h, bos[rt_index].pitch,
            center);
+    printf("rt first:");
+    for (i = 0; i < 16; i++)
+      printf(" %08x", px[i]);
+    printf("\n");
   }
 
   for (i = 0; i < (int)cap.alloc_count; i++)
