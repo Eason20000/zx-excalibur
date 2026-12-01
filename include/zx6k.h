@@ -48,6 +48,7 @@ struct zx6k_patch {
 
 /* Pixel formats used by the bring-up tests (subset of the kernel enum). */
 enum zx6k_format {
+  ZX6K_FORMAT_R8_UNORM = 20,
   ZX6K_FORMAT_B8G8R8A8_UNORM = 7,
   ZX6K_FORMAT_B8G8R8X8_UNORM = 8,
   ZX6K_FORMAT_R8G8B8A8_UNORM = 9,

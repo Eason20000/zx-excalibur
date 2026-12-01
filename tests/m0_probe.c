@@ -54,11 +54,14 @@ int main(int argc, char **argv)
   uint32_t ctx = 0;
   int engine = -1;
   int do_submit = 0;
+  long buffer_size = 0;
   int i, ret;
 
   for (i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--submit"))
       do_submit = 1;
+    else if (!strcmp(argv[i], "--buffer") && i + 1 < argc)
+      buffer_size = strtol(argv[++i], NULL, 0);
     else
       path = argv[i];
   }
@@ -80,8 +83,15 @@ int main(int argc, char **argv)
   }
   printf("using engine %d context %u\n", engine, ctx);
 
-  ret = zx6k_alloc(&dev, 64, 64, ZX6K_FORMAT_B8G8R8A8_UNORM,
-                   ZX6K_USAGE_RENDER_TARGET, ZX6K_ACCESS_CPU_ALMOST, 0, &rt);
+  if (buffer_size > 0) {
+    ret = zx6k_alloc(&dev, (uint32_t)buffer_size, 1, ZX6K_FORMAT_R8_UNORM,
+                     ZX6K_USAGE_SHADER_BUFFER | ZX6K_USAGE_DATA_BUFFER,
+                     ZX6K_ACCESS_CPU_ALMOST, 0, &rt);
+  } else {
+    ret = zx6k_alloc(&dev, 64, 64, ZX6K_FORMAT_B8G8R8A8_UNORM,
+                     ZX6K_USAGE_RENDER_TARGET, ZX6K_ACCESS_CPU_ALMOST, 0,
+                     &rt);
+  }
   if (ret < 0) {
     print_error("zx6k_alloc", ret);
     zx6k_destroy_context(&dev, ctx);

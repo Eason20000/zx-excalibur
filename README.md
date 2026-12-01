@@ -16,8 +16,9 @@ OpenGL 3.3 / OpenGL ES 3.0; there is no tessellation, compute or Vulkan.
 
 ## Status
 
-Milestone M0: a small userspace library (`libzx6k`) that talks to the existing
-out-of-tree `zx` DRM kernel driver.  It can create a device/context, allocate
+Milestone M0 is verified on a KX-6000 (C-960/CHX002) with the vendor KMD: a
+small userspace library (`libzx6k`) that talks to the existing out-of-tree
+`zx` DRM kernel driver.  It can create a device/context, allocate
 and map a render target, and submit a command buffer.  No Mesa integration
 yet; the immediate goal is to replay and then emit a clear, then a triangle.
 

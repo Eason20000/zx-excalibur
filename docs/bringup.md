@@ -54,18 +54,25 @@ Open questions resolved here:
   (command-buffer GPU address) is mandatory;
 - whether the render node works or the card node is required.
 
-### M1 — replay a captured clear
+### M1 — replay with the inline-shader path
 
-Recreate the allocations of a locally captured clear stream, copy their
-contents, remap the patch records to the new handles, submit, wait, and read
-back the render target.
+A first replay attempt used a captured FBO clear.  Its shader BOs turned out
+to be GPU-only: `GEM_MAP_GTT` returns zeros even after `BEGIN_CPU_ACCESS`,
+and the vendor never CPU-maps them, so their contents are unavailable.
 
-Acceptance: the readback contains the captured clear colour.
+Use the inline shader form instead.  The vendor also emits the VS/PS
+microcode directly in the command buffer (`0001<count>` followed by
+`c0<count>`), so a draw does not need shader BOs.  Replay such a stream with
+the inline blocks, copy the CPU-mapped vertex/constant buffers, substitute our
+own render target, and read it back.
 
-### M2 — generate the clear ourselves
+Acceptance: the readback contains the captured triangle (or a known constant
+colour, depending on the chosen stream).
+
+### M2 — generate the stream ourselves
 
 Turn the register writes and packets learned in M1 into `src/cmd.c` helpers and
-emit the same clear without any captured data.
+emit the same draw without any captured data.
 
 Acceptance: same readback as M1, then a different colour.
 
