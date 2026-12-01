@@ -89,8 +89,25 @@ colour, depending on the chosen stream).
   contents are not readable), and the FBO texture may be filled by a resolve
   step that needs those shaders.
 
-Next: stop replaying the vendor's internal state machine and emit a minimal
-clear/triangle stream ourselves (M2) with the inline shader form.
+### M2 — our own clear (verified)
+
+The vendor emits a frame as **eight** `zxRender` submissions on one context,
+so replaying a single capture cannot work.  `zx6k-seq` replays a whole
+directory in order (`--only`/`--scan-after` for bisecting).
+
+With that, the colour turns out to come from the last submission only.  Its
+resolve pass is a linear staging surface fill followed by a blit into the
+tiled render target, and cutting it down to **123 dwords** still clears a
+64x64 target to an arbitrary BGRA colour (verified with two different
+colours).  The tiled target cannot be filled directly: the fill has to go
+through the linear surface and the blit.
+
+Still missing: the triangle draw in the vendor's big submission writes
+neither the render target nor the FBO texture, so its inputs (shader and
+descriptor BOs) are still unidentified.
+
+Patch records are `{alloc_index, aux, type, alloc_offset, cmd_offset, aux2}`;
+`alloc_offset` must stay `0xffffffff` for the hwctx marker (type `0x44`).
 
 ### M2 — generate the stream ourselves
 

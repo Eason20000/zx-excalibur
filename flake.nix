@@ -22,6 +22,7 @@
             cp tests/m0_probe $out/bin/zx6k-m0
             cp tests/m0_patch $out/bin/zx6k-m0-patch
             cp tests/m1_replay $out/bin/zx6k-m1
+            cp tests/m1_seq $out/bin/zx6k-seq
           '';
         };
       });
