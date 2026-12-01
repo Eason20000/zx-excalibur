@@ -16,11 +16,13 @@ OpenGL 3.3 / OpenGL ES 3.0; there is no tessellation, compute or Vulkan.
 
 ## Status
 
-Milestone M0 is verified on a KX-6000 (C-960/CHX002) with the vendor KMD: a
-small userspace library (`libzx6k`) that talks to the existing out-of-tree
-`zx` DRM kernel driver.  It can create a device/context, allocate
-and map a render target, and submit a command buffer.  No Mesa integration
-yet; the immediate goal is to replay and then emit a clear, then a triangle.
+Milestones M0/M1 are verified on a KX-6000 (C-960/CHX002) with the vendor KMD:
+`libzx6k` creates a device/context, attaches hardware context buffers, recreates
+the vendor's resource allocations from their 192-byte descriptors, and submits
+a full 107-patch captured command stream to `WAIT_CHIP_IDLE`.  The render target
+is still blank: the vendor's clear/resolve path depends on GPU-only shader
+objects.  The next step is M2, emitting a minimal stream ourselves.  No Mesa
+integration yet.
 
 See [docs/bringup.md](docs/bringup.md) for the plan and the kernel ABI notes.
 

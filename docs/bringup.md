@@ -79,20 +79,18 @@ colour, depending on the chosen stream).
 - The vendor's internal BOs are `CREATE_RESOURCE` calls with a 192-byte
   per-allocation private descriptor.  Recreating them from those descriptors
   works (`--no-submit` creates cmdbuf, shader, RT and 4 MB VBO allocations).
-- The full 107-patch stream still oopses in `vidsch_patch_exc` at the type
-  `0x44` record: `0x78(%rsi)` is NULL and the kernel writes to `ctx+0x20`.
-  The 2-patch case does not.  This looks like a KMD bug in the large
-  patch-list path, not a missing userspace field.
-- **Submission now works.**  The missing piece was `zxAddHwCtxBuf`: the
-  vendor attaches hardware context buffers with indices **1..4**, not 0.
-  With those four calls the full 107-patch stream submits and
-  `WAIT_CHIP_IDLE` returns normally.
+- **Submission works.**  The missing piece was `zxAddHwCtxBuf`: the vendor
+  attaches hardware context buffers with indices **1..4**, not 0.  With
+  those four calls the full 107-patch stream submits and `WAIT_CHIP_IDLE`
+  returns normally.  (Without them the kernel oopses in
+  `vidsch_patch_exc`/`enginei_do_submit_task_exc`.)
 - The render target is still all zeros.  The command stream executes, but the
   vendor's clear/final draws depend on shader BOs that are GPU-only (their
   contents are not readable), and the FBO texture may be filled by a resolve
-  step that needs those shaders.  The next step is to identify the final
-  colour write (RT binding, resolve, shader BOs) from the stream rather than
-  replaying the whole driver-internal state machine.
+  step that needs those shaders.
+
+Next: stop replaying the vendor's internal state machine and emit a minimal
+clear/triangle stream ourselves (M2) with the inline shader form.
 
 ### M2 — generate the stream ourselves
 
