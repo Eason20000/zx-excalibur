@@ -25,14 +25,18 @@ int main(int argc, char **argv)
   struct zx6k_device dev;
   struct zx6k_bo bo;
   struct zx6k_alloc_entry allocs[2] = {{0, 0}, {0, 0}};
-  struct zx6k_patch patch = {0};
+  struct zx6k_patch patches[2] = {{0}};
+  int n_patches = 1;
   uint32_t ctx = 0;
   uint32_t *cmd;
   uint32_t engine = 0;
+  int with_044 = 0;
   int ret;
 
   if (argc > 1)
     engine = (uint32_t)strtoul(argv[1], NULL, 0);
+  if (argc > 2 && !strcmp(argv[2], "--with-044"))
+    with_044 = 1;
 
   ret = zx6k_open(&dev, "/dev/dri/card1");
   if (ret < 0) {
@@ -44,7 +48,12 @@ int main(int argc, char **argv)
     perr("context", ret);
     return 1;
   }
-  printf("engine=%u context=%u\n", engine, ctx);
+  ret = zx6k_add_hw_ctx_buf(&dev, ctx, 0);
+  if (ret < 0) {
+    perr("add_hw_ctx_buf", ret);
+    return 1;
+  }
+  printf("engine=%u context=%u hw_ctx=0\n", engine, ctx);
 
   ret = zx6k_alloc(&dev, 0x1000, 1, ZX6K_FORMAT_R8_UNORM,
                    ZX6K_USAGE_SHADER_BUFFER | ZX6K_USAGE_DATA_BUFFER,
@@ -70,13 +79,23 @@ int main(int argc, char **argv)
 
   allocs[1].handle = bo.handle;
   allocs[1].flags = 0;
-  patch.alloc_index = 1;
-  patch.type = 0x01; /* full 32-bit address insertion */
-  patch.alloc_offset = 0;
-  patch.cmd_offset = 0x10; /* cmd[4] */
+  patches[0].alloc_index = 1;
+  patches[0].type = 0x01; /* full 32-bit address insertion */
+  patches[0].alloc_offset = 0;
+  patches[0].cmd_offset = 0x10; /* cmd[4] */
+  if (with_044) {
+    patches[1].alloc_index = 1;
+    patches[1].type = 0x44;
+    patches[1].alloc_offset = 0xffffffff;
+    patches[1].cmd_offset = 0;
+    patches[1].aux = 0;
+    patches[1].aux2 = 0;
+    n_patches = 2;
+  }
 
-  printf("submit: patch type=%#x at cmd+%#x\n", patch.type, patch.cmd_offset);
-  ret = zx6k_submit(&dev, ctx, cmd, 24, allocs, 2, &patch, 1, 0);
+  printf("submit: %d patch(es), type 0x44 %s\n", n_patches,
+         with_044 ? "on" : "off");
+  ret = zx6k_submit(&dev, ctx, cmd, 24, allocs, 2, patches, n_patches, 0);
   if (ret < 0) {
     perr("submit", ret);
     return 1;

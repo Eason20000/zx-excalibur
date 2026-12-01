@@ -75,6 +75,24 @@ void zx6k_close(struct zx6k_device *dev);
 int zx6k_create_context(struct zx6k_device *dev, uint32_t engine,
                         uint32_t flags, uint32_t *context);
 int zx6k_destroy_context(struct zx6k_device *dev, uint32_t context);
+int zx6k_add_hw_ctx_buf(struct zx6k_device *dev, uint32_t context,
+                        uint32_t index);
+
+struct zx6k_alloc_info {
+  uint32_t size;
+  uint32_t handle;
+  uint64_t system_mem;
+  uint64_t private_data;
+  uint32_t private_size;
+  uint32_t vidpn_source;
+  uint32_t pad;
+  uint32_t flags;
+};
+
+int zx6k_create_resource(struct zx6k_device *dev,
+                         struct zx6k_alloc_info *infos, uint32_t count,
+                         const void *global_private, uint32_t global_size,
+                         uint32_t *resource);
 
 int zx6k_alloc(struct zx6k_device *dev, uint32_t width, uint32_t height,
                uint32_t format, uint32_t usage, uint32_t access, int tiled,

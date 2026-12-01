@@ -3,7 +3,7 @@ AR ?= ar
 CFLAGS ?= -O2 -g -Wall -Wextra -Werror -std=c11 -D_GNU_SOURCE -Iinclude
 LDFLAGS ?=
 
-SRCS := src/ioctl.c src/ctx.c src/bo.c src/submit.c src/cmd.c
+SRCS := src/ioctl.c src/ctx.c src/bo.c src/resource.c src/submit.c src/cmd.c
 OBJS := $(SRCS:.c=.o)
 
 all: libzx6k.a tests/m0_probe tests/m0_patch tests/m1_replay

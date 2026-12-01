@@ -10,6 +10,8 @@
 #include <stdint.h>
 #include <sys/ioctl.h>
 
+#include "zx6k.h"
+
 #define ZX6K_IOCTL_BASE 's'
 #define ZX6K_IO(nr) _IO(ZX6K_IOCTL_BASE, nr)
 #define ZX6K_IOWR(nr, type) _IOWR(ZX6K_IOCTL_BASE, nr, type)
@@ -38,6 +40,12 @@ struct zx6k_create_context {
 struct zx6k_destroy_context {
   uint32_t device;
   uint32_t context;
+};
+
+struct zx6k_add_hw_ctx_buf {
+  uint32_t device;
+  uint32_t context;
+  uint32_t hw_ctx_buf_index;
 };
 
 struct zx6k_alloc {
@@ -81,6 +89,17 @@ struct zx6k_alloc {
   uint32_t FoldingDir;
 };
 
+struct zx6k_create_resource {
+  uint32_t device;
+  uint32_t resource;
+  uint32_t count;
+  uint32_t private_size;
+  uint64_t info_array;
+  uint64_t private_data;
+  uint32_t pad;
+  uint32_t flags;
+};
+
 struct zx6k_gem_map {
   uint32_t gem_handle;
   uint32_t pad;
@@ -115,7 +134,12 @@ _Static_assert(sizeof(struct zx6k_create_context) == 16,
                "create_context size");
 _Static_assert(sizeof(struct zx6k_destroy_context) == 8,
                "destroy_context size");
+_Static_assert(sizeof(struct zx6k_add_hw_ctx_buf) == 12,
+               "add_hw_ctx_buf size");
 _Static_assert(sizeof(struct zx6k_alloc) == 120, "allocation size");
+_Static_assert(sizeof(struct zx6k_alloc_info) == 40, "alloc_info size");
+_Static_assert(sizeof(struct zx6k_create_resource) == 40,
+               "create_resource size");
 _Static_assert(sizeof(struct zx6k_gem_map) == 24, "gem_map size");
 _Static_assert(sizeof(struct zx6k_cmdbuf) == 16, "cmdbuf size");
 _Static_assert(sizeof(struct zx6k_render) == 64, "render size");
@@ -124,6 +148,8 @@ _Static_assert(sizeof(struct zx6k_render) == 64, "render size");
 #define ZX6K_IOCTL_CREATE_DEVICE \
   ZX6K_IOWR(ZX6K_IOCTL_NR_CREATE_DEVICE, struct zx6k_create_device)
 #define ZX6K_IOCTL_RENDER ZX6K_IOWR(ZX6K_IOCTL_NR_RENDER, struct zx6k_render)
+#define ZX6K_IOCTL_GEM_CREATE_RESOURCE \
+  ZX6K_IOWR(19, struct zx6k_create_resource)
 #define ZX6K_IOCTL_GEM_CREATE_ALLOCATION \
   ZX6K_IOWR(ZX6K_IOCTL_NR_GEM_CREATE_ALLOCATION, struct zx6k_alloc)
 #define ZX6K_IOCTL_GEM_MAP_GTT \
@@ -132,5 +158,7 @@ _Static_assert(sizeof(struct zx6k_render) == 64, "render size");
   ZX6K_IOWR(ZX6K_IOCTL_NR_CREATE_CONTEXT, struct zx6k_create_context)
 #define ZX6K_IOCTL_DESTROY_CONTEXT \
   ZX6K_IOWR(ZX6K_IOCTL_NR_DESTROY_CONTEXT, struct zx6k_destroy_context)
+#define ZX6K_IOCTL_ADD_HW_CTX_BUF \
+  ZX6K_IOWR(27, struct zx6k_add_hw_ctx_buf)
 
 #endif

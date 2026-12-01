@@ -69,14 +69,24 @@ own render target, and read it back.
 Acceptance: the readback contains the captured triangle (or a known constant
 colour, depending on the chosen stream).
 
-**First attempt (2026-12-01):** replaying the captured FBO triangle on engine
-0 made the kernel oops in `vidsch_patch_exc`: the first patch (type `0x44`,
-the command-buffer address) dereferenced a NULL context at `ctx+0x20`.  The
-`zx_kthread` exited with IRQs disabled and the machine needs a reboot.  Engine
-0 is apparently not the 3D queue even though `CREATE_CONTEXT` accepts it; the
-vendor creates a context for every engine.  Before the next attempt, identify
-the 3D engine index (interpose the vendor's `zxCreateContext`/`zxRender` and
-compare the ids), and consider dropping the `0x44` patch.
+**Status (2026-12-01):**
+
+- Engine 0 *is* the 3D queue: the vendor creates contexts for engines 0..8
+  (twice) and `zxRender` uses engine 0 of the second set.
+- `CREATE_CONTEXT` alone is not enough; the vendor calls `zxAddHwCtxBuf`
+  afterwards.  With that call, a 2-patch submission (type `0x01` + `0x44`)
+  succeeds.
+- The vendor's internal BOs are `CREATE_RESOURCE` calls with a 192-byte
+  per-allocation private descriptor.  Recreating them from those descriptors
+  works (`--no-submit` creates cmdbuf, shader, RT and 4 MB VBO allocations).
+- The full 107-patch stream still oopses in `vidsch_patch_exc` at the type
+  `0x44` record: `0x78(%rsi)` is NULL and the kernel writes to `ctx+0x20`.
+  The 2-patch case does not.  This looks like a KMD bug in the large
+  patch-list path, not a missing userspace field.
+- Next test: submit the same stream with every type-`0x44` record filtered
+  out (`zx6k-m1 ... --no-044`).  If the GPU executes, the `0x44` record can
+  be omitted; if it hangs, the command-buffer address is required and the KMD
+  needs a fix.
 
 ### M2 — generate the stream ourselves
 
