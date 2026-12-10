@@ -363,11 +363,15 @@ int main(int argc, char **argv)
   const char *dir;
   int no_submit = 0, ret, i, n_caps = 0;
   int scan_after = 0, has_only = 0;
+  const char *device = "/dev/dri/card1";
   char only[MAX_CAPS] = {0};
   char path[512];
 
   if (argc < 2) {
-    fprintf(stderr, "usage: %s <sequence-dir> [--no-submit]\n", argv[0]);
+    fprintf(stderr,
+            "usage: %s <sequence-dir> [--no-submit] [--scan-after] "
+            "[--only N,M] [--device PATH]\n",
+            argv[0]);
     return 1;
   }
   dir = argv[1];
@@ -376,6 +380,8 @@ int main(int argc, char **argv)
       no_submit = 1;
     else if (!strcmp(argv[i], "--scan-after"))
       scan_after = 1;
+    else if (!strcmp(argv[i], "--device") && i + 1 < argc)
+      device = argv[++i];
     else if (!strcmp(argv[i], "--only") && i + 1 < argc) {
       char *s = argv[++i], *tok;
       for (tok = strtok(s, ","); tok && *tok; tok = strtok(NULL, ",")) {
@@ -388,7 +394,7 @@ int main(int argc, char **argv)
     }
   }
 
-  ret = zx6k_open(&dev, "/dev/dri/card1");
+  ret = zx6k_open(&dev, device);
   if (ret < 0) {
     fprintf(stderr, "open: %s\n", strerror(-ret));
     return 1;
